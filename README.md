@@ -3,10 +3,29 @@
 A Spring Boot (Java 21) service that finds public GitHub repositories by language and creation date, then scores them based on stars, forks, and recent activity.
 
 ## How Scoring Works
-- **Stars and forks**: Show popularity. We use a log scale so big repos don’t always win.
-- **Recent activity**: Repos with recent code pushes gets bonus.
-- **Weights**: Stars (42.5%), forks (42.5%), recency (15%).
-- **Max score**: 100.
+
+Repositories are scored using a weighted formula that balances **popularity**, *and **recent activity**. The final score is normalized to a maximum of 100.
+
+---
+
+### **1. Popularity Metrics (85% of Total Score)**
+Stars and forks are indicators of a repository's popularity. Both are scaled logarithmically to reduce the dominance of extremely large repositories.
+
+- **Stars (42.5%)**:  
+- **Forks (42.5%)**:  
+
+
+### **2. Recency Bonus (15% of Total Score)**
+Recent activity (last push/update) is weighted to reward actively maintained repositories. The bonus is calculated as:
+
+Recency Score = 15%
+
+
+### **3. Final Score Calculation**
+The formula combines all components into a normalized score out of 100:
+
+This approach ensures a balanced ranking that rewards both popularity and ongoing development activity.
+
 
 ## Example API Call
 ```
@@ -69,9 +88,8 @@ Returns a JSON response with the total number of repositories and their scores:
    ```bash
    mvn spring-boot:run
    ```
-5. Call the API:
-   ```bash
-   curl "http://localhost:8080/repo/scoring?earliestCreatedDate=2025-11-01&language=Java"
+5. Call the API using url :
+  http://localhost:8080/repo/scoring?earliestCreatedDate=2025-11-01&language=Java"
    ```
 6. View the Swagger API documentation in your browser:
    - [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
