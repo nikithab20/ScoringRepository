@@ -29,22 +29,23 @@ public class GitHubSearchClient {
         long startTime = System.currentTimeMillis();
         List<RepositoryDto>  repositoryDtos;
         try {
+            log.info("Initiating GitHub search for language={}, created>={}", language, earliestCreatedDate);
             GitHubSearchResponse response = executeGitHubSearch(earliestCreatedDate, language);
             long endTime = System.currentTimeMillis();
             log.info("GitHub search API invocation time: {} ms", (endTime - startTime));
 
             if (response == null || response.getItems() == null) {
-                log.info("GitHub search returned no data for language=" + language + ", created>=" + earliestCreatedDate);
+                log.info("GitHub search returned no data for language={}, created>={}", language, earliestCreatedDate);
                 return new ArrayList<>();
             }
 
             repositoryDtos = mapToRepositoryDtos(response.getItems(), language);
             if (repositoryDtos.isEmpty()) {
-                log.info("No repositories matched the language filter for language=" + language + ", created>=" + earliestCreatedDate);
+                log.info("No repositories matched the language filter for language={}, created>={}", language, earliestCreatedDate);
                 return new ArrayList<>();
             }
         } catch (Exception e) {
-            log.error("GitHub search failed for language=" + language + ", created>=" + earliestCreatedDate + ": " + e.getMessage());
+            log.error("GitHub search failed for language={}, created>={}: {}", language, earliestCreatedDate, e.getMessage());
             return new ArrayList<>();
         }
         return repositoryDtos;
@@ -75,6 +76,7 @@ public class GitHubSearchClient {
 
         String githubToken = System.getenv("GITHUB_TOKEN");
         if (githubToken != null && !githubToken.isEmpty()) {
+            log.debug("Using Github Token for authentication");
             headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + githubToken);
         }
 
@@ -101,7 +103,8 @@ public class GitHubSearchClient {
     private List<RepositoryDto> mapToRepositoryDtos(final List<GitHubRepositoryItem> items,
                                                     final String language) {
         return items.stream()
-                .filter(item -> language.equalsIgnoreCase(item.getLanguage())) // It is observed that GitHub may return items not matching the language filter in case of ambiguous languages
+                // It is observed that GitHub may return items not matching the language filter in case of ambiguous languages
+                .filter(item -> language.equalsIgnoreCase(item.getLanguage()))
                 .map(this::mapToRepositoryDto)
                 .toList();
     }

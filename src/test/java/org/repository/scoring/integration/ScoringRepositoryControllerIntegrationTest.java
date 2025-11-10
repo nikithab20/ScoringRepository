@@ -73,6 +73,26 @@ class ScoringRepositoryControllerIntegrationTest {
     }
 
     @Test
+    @DisplayName("GET /repo/scoring returns empty list in case of an invalid language (200)")
+    void getEmptyScoredRepositories() throws Exception {
+        // Prepare mock external data
+        OffsetDateTime now = OffsetDateTime.now();
+        RepositoryDto r1 = repo(1, 120, 40, now.minusDays(5), "Python");
+        RepositoryDto r2 = repo(2, 10, 5, now.minusDays(50), "Java");
+        when(gitHubSearchClient.searchRepositories("2024-01-01", "abc"))
+                .thenReturn(List.of(r1, r2)); // it is observed that GitHub returns other language repos if appropriate language is not found
+
+        mockMvc.perform(get("/repo/scoring")
+                        .param("earliestCreatedDate", "2024-01-01")
+                        .param("language", "Java")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.totalCount", is(0)))
+                .andExpect(jsonPath("$.repositories", hasSize(0)));
+    }
+
+    @Test
     @DisplayName("Missing earliestCreatedDate -> 400 with validation message")
     void missingEarliestCreatedDate() throws Exception {
         mockMvc.perform(get("/repo/scoring")
